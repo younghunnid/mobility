@@ -1,0 +1,690 @@
+<!doctype html>
+<html lang="en">
+ <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Two-Minute Mobility</title>
+  <script src="/_sdk/element_sdk.js"></script>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+        body {
+            box-sizing: border-box;
+            height: 100%;
+        }
+        html {
+            height: 100%;
+        }
+        .timer-circle {
+            stroke-dasharray: 283;
+            stroke-dashoffset: 283;
+            transition: stroke-dashoffset 1s linear;
+        }
+        .fade-in {
+            animation: fadeIn 0.5s ease-in;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .pulse {
+            animation: pulse 2s infinite;
+        }
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+    </style>
+  <style>@view-transition { navigation: auto; }</style>
+  <script src="/_sdk/data_sdk.js" type="text/javascript"></script>
+ </head>
+ <body class="min-h-full">
+  <div id="app" class="min-h-full flex flex-col"><!-- Header -->
+   <header class="text-center py-8 px-6">
+    <h1 id="app-title" class="text-4xl font-bold mb-2"> Hunnid Two-Minute Mobility</h1>
+    <p id="daily-message" class="text-lg opacity-80">Your daily 2-minute mobility routine</p>
+    <div class="mt-4 text-sm opacity-70"><span id="current-date"></span> • Day <span id="day-number"></span>
+    </div>
+   </header><!-- Main Content -->
+   <main class="flex-1 px-6 pb-8"><!-- Today's Focus -->
+    <div id="focus-card" class="max-w-md mx-auto mb-8 p-6 rounded-2xl shadow-lg">
+     <div class="text-center mb-4">
+      <div id="focus-icon" class="text-6xl mb-3">
+       🧘‍♀️
+      </div>
+      <h2 class="text-2xl font-semibold mb-2">Today's Focus</h2>
+      <h3 id="focus-area" class="text-xl font-medium mb-1">Neck &amp; Shoulders</h3>
+      <p id="focus-description" class="text-sm opacity-75">Release tension from desk work</p>
+     </div>
+    </div><!-- Timer Section -->
+    <div id="timer-section" class="max-w-sm mx-auto text-center mb-8">
+     <div class="relative inline-block">
+      <svg width="120" height="120" class="transform -rotate-90"><circle cx="60" cy="60" r="45" stroke="currentColor" stroke-width="8" fill="none" class="opacity-20"></circle> <circle id="timer-progress" cx="60" cy="60" r="45" stroke="currentColor" stroke-width="8" fill="none" class="timer-circle"></circle>
+      </svg>
+      <div class="absolute inset-0 flex items-center justify-center"><span id="timer-display" class="text-2xl font-bold">2:00</span>
+      </div>
+     </div>
+    </div><!-- Exercise Display -->
+    <div id="exercise-section" class="max-w-lg mx-auto mb-8 hidden">
+     <div class="text-center p-6 rounded-xl">
+      <h3 id="exercise-name" class="text-xl font-semibold mb-3">Neck Rolls</h3>
+      <p id="exercise-instruction" class="text-base mb-4 leading-relaxed">Slowly roll your head in a circle, 5 times clockwise, then 5 times counterclockwise. Keep movements gentle and controlled.</p>
+      <div id="exercise-tip" class="text-sm opacity-75 italic">
+       💡 Breathe deeply and move slowly
+      </div>
+     </div>
+    </div><!-- Action Buttons -->
+    <div class="max-w-sm mx-auto space-y-3"><button id="start-btn" class="w-full py-4 px-6 rounded-xl font-semibold text-lg transition-all duration-200 hover:scale-105 active:scale-95"> Start Today's Routine </button> <button id="complete-btn" class="w-full py-3 px-6 rounded-xl font-medium transition-all duration-200 hover:scale-105 active:scale-95 hidden"> Mark Complete ✓ </button> <button id="next-btn" class="w-full py-3 px-6 rounded-xl font-medium transition-all duration-200 hover:scale-105 active:scale-95 hidden"> Try Tomorrow's Routine </button>
+    </div><!-- Completion Message -->
+    <div id="completion-message" class="max-w-md mx-auto mt-8 p-6 rounded-xl text-center hidden">
+     <div class="text-4xl mb-3">
+      🎉
+     </div>
+     <h3 class="text-xl font-semibold mb-2">Great job!</h3>
+     <p class="text-base opacity-80">You've completed today's mobility routine. Your body will thank you!</p>
+    </div>
+   </main>
+  </div>
+  <script>
+        // Default configuration
+        const defaultConfig = {
+            app_title: "Two-Minute Mobility",
+            daily_message: "Your daily 2-minute mobility routine",
+            start_button_text: "Start Today's Routine",
+            complete_button_text: "Mark Complete ✓",
+            background_color: "#f0f9ff",
+            surface_color: "#ffffff",
+            text_color: "#1e293b",
+            primary_action_color: "#3b82f6",
+            secondary_action_color: "#64748b",
+            font_family: "Inter",
+            font_size: 16
+        };
+
+        // Mobility routines for each day
+        const routines = [
+            {
+                area: "Neck & Shoulders",
+                icon: "🧘‍♀️",
+                description: "Release tension from desk work",
+                exercises: [
+                    { name: "Neck Rolls", instruction: "Slowly roll your head in a circle, 5 times clockwise, then 5 times counterclockwise. Keep movements gentle and controlled.", tip: "💡 Breathe deeply and move slowly" },
+                    { name: "Shoulder Shrugs", instruction: "Lift your shoulders up to your ears, hold for 3 seconds, then release. Repeat 8 times.", tip: "💡 Focus on the release motion" },
+                    { name: "Neck Side Stretch", instruction: "Gently tilt your head to the right, hold for 15 seconds. Repeat on the left side.", tip: "💡 Keep shoulders relaxed" }
+                ]
+            },
+            {
+                area: "Wrists & Forearms",
+                icon: "✋",
+                description: "Combat typing strain",
+                exercises: [
+                    { name: "Wrist Circles", instruction: "Extend your arms forward and make slow circles with your wrists, 10 times each direction.", tip: "💡 Keep movements smooth" },
+                    { name: "Prayer Stretch", instruction: "Press palms together in front of your chest, slowly lower hands while keeping palms together until you feel a stretch.", tip: "💡 Hold for 20 seconds" },
+                    { name: "Finger Extensions", instruction: "Make a fist, then spread fingers wide. Hold for 5 seconds. Repeat 8 times.", tip: "💡 Feel the stretch in your palm" }
+                ]
+            },
+            {
+                area: "Hip Flexors",
+                icon: "🦵",
+                description: "Counter sitting tightness",
+                exercises: [
+                    { name: "Standing Hip Circles", instruction: "Stand with hands on hips, make slow circles with your hips, 8 times each direction.", tip: "💡 Keep core engaged" },
+                    { name: "Standing Figure-4", instruction: "Place right ankle on left knee, gently sit back to stretch hip. Hold 20 seconds each side.", tip: "💡 Use a wall for balance" },
+                    { name: "Hip Flexor Stretch", instruction: "Step right foot forward into a lunge, gently push hips forward. Hold 20 seconds each side.", tip: "💡 Keep back straight" }
+                ]
+            },
+            {
+                area: "Spine & Back",
+                icon: "🌟",
+                description: "Improve posture and flexibility",
+                exercises: [
+                    { name: "Cat-Cow Stretch", instruction: "On hands and knees, arch your back (cow), then round it (cat). Repeat 8 times slowly.", tip: "💡 Move with your breath" },
+                    { name: "Spinal Twist", instruction: "Sit tall, place right hand behind you, twist gently to the right. Hold 15 seconds each side.", tip: "💡 Keep hips facing forward" },
+                    { name: "Forward Fold", instruction: "Stand with feet hip-width apart, slowly fold forward, let arms hang. Hold for 20 seconds.", tip: "💡 Bend knees slightly if needed" }
+                ]
+            },
+            {
+                area: "Ankles & Calves",
+                icon: "🦶",
+                description: "Improve circulation and flexibility",
+                exercises: [
+                    { name: "Ankle Circles", instruction: "Lift one foot, make slow circles with your ankle, 10 times each direction. Switch feet.", tip: "💡 Use full range of motion" },
+                    { name: "Calf Raises", instruction: "Rise up on your toes, hold for 2 seconds, lower slowly. Repeat 12 times.", tip: "💡 Control the movement" },
+                    { name: "Heel-Toe Walk", instruction: "Walk in a straight line placing heel directly in front of toes for 10 steps.", tip: "💡 Focus on balance" }
+                ]
+            },
+            {
+                area: "Full Body Flow",
+                icon: "🌊",
+                description: "Gentle movement for everything",
+                exercises: [
+                    { name: "Arm Circles", instruction: "Extend arms to sides, make small circles growing to large circles, 10 each direction.", tip: "💡 Keep shoulders relaxed" },
+                    { name: "Gentle Twist", instruction: "Stand with arms crossed over chest, gently twist left and right, 10 times each side.", tip: "💡 Move from your core" },
+                    { name: "Reach and Stretch", instruction: "Reach both arms overhead, lean gently to the right, then left. Hold 10 seconds each side.", tip: "💡 Feel the side body stretch" }
+                ]
+            },
+            {
+                area: "Chest & Shoulders",
+                icon: "💪",
+                description: "Open up from hunched posture",
+                exercises: [
+                    { name: "Doorway Stretch", instruction: "Place forearm on wall/doorway, step forward to stretch chest. Hold 20 seconds each arm.", tip: "💡 Keep elbow at shoulder height" },
+                    { name: "Shoulder Blade Squeeze", instruction: "Pull shoulder blades together, hold for 5 seconds. Repeat 8 times.", tip: "💡 Imagine squeezing a pencil" },
+                    { name: "Arm Cross Stretch", instruction: "Pull right arm across chest with left hand, hold 15 seconds. Switch arms.", tip: "💡 Keep shoulders down" }
+                ]
+            },
+            {
+                area: "Lower Back Relief",
+                icon: "🔄",
+                description: "Ease lower back tension",
+                exercises: [
+                    { name: "Knee to Chest", instruction: "Lying down or standing, bring one knee toward chest, hold 15 seconds. Switch legs.", tip: "💡 Keep other leg straight" },
+                    { name: "Pelvic Tilts", instruction: "Stand against wall, gently tilt pelvis to flatten lower back against wall. Hold 5 seconds, repeat 8 times.", tip: "💡 Engage your core" },
+                    { name: "Standing Back Extension", instruction: "Place hands on lower back, gently arch backward. Hold 10 seconds, repeat 5 times.", tip: "💡 Don't overextend" }
+                ]
+            },
+            {
+                area: "Eye & Face Relief",
+                icon: "👁️",
+                description: "Combat screen fatigue",
+                exercises: [
+                    { name: "Eye Circles", instruction: "Look up, then slowly circle your eyes clockwise 5 times, then counterclockwise 5 times.", tip: "💡 Keep head still" },
+                    { name: "Focus Shifts", instruction: "Look at something close (6 inches), then far (20+ feet). Hold each for 10 seconds, repeat 5 times.", tip: "💡 Blink frequently" },
+                    { name: "Temple Massage", instruction: "Use fingertips to gently massage temples in small circles for 30 seconds.", tip: "💡 Apply light pressure" }
+                ]
+            },
+            {
+                area: "Core Activation",
+                icon: "⚡",
+                description: "Wake up your core muscles",
+                exercises: [
+                    { name: "Standing Marches", instruction: "Stand tall, lift right knee to hip level, lower. Alternate legs for 20 total marches.", tip: "💡 Keep core tight" },
+                    { name: "Wall Sit", instruction: "Lean back against wall, slide down until thighs parallel to floor. Hold 20-30 seconds.", tip: "💡 Keep knees over ankles" },
+                    { name: "Standing Side Bends", instruction: "Hands on hips, lean to right side, return center, lean left. Repeat 8 times each side.", tip: "💡 Don't twist forward" }
+                ]
+            },
+            {
+                area: "Hamstring & Glutes",
+                icon: "🍑",
+                description: "Stretch tight posterior chain",
+                exercises: [
+                    { name: "Standing Hamstring Stretch", instruction: "Place heel on low surface, lean forward gently. Hold 20 seconds each leg.", tip: "💡 Keep back straight" },
+                    { name: "Glute Squeezes", instruction: "Stand tall, squeeze glutes tight for 5 seconds, release. Repeat 10 times.", tip: "💡 Focus on the squeeze" },
+                    { name: "Single Leg Balance", instruction: "Stand on one foot for 20 seconds, switch. Use wall for support if needed.", tip: "💡 Engage your core" }
+                ]
+            },
+            {
+                area: "Thoracic Spine",
+                icon: "🔀",
+                description: "Improve upper back mobility",
+                exercises: [
+                    { name: "Thoracic Rotation", instruction: "Hands on shoulders, rotate upper body left and right, 8 times each direction.", tip: "💡 Keep hips facing forward" },
+                    { name: "Wall Angels", instruction: "Stand against wall, move arms up and down like making snow angels. Repeat 10 times.", tip: "💡 Keep arms against wall" },
+                    { name: "Upper Trap Stretch", instruction: "Tilt head to right, place right hand on head for gentle pressure. Hold 15 seconds each side.", tip: "💡 Relax opposite shoulder" }
+                ]
+            },
+            {
+                area: "Breathing & Posture",
+                icon: "🫁",
+                description: "Reset your breathing pattern",
+                exercises: [
+                    { name: "Diaphragmatic Breathing", instruction: "Hand on chest, hand on belly. Breathe so only belly hand moves. 8 deep breaths.", tip: "💡 Exhale longer than inhale" },
+                    { name: "Posture Reset", instruction: "Roll shoulders up, back, and down. Lengthen neck, engage core. Hold 10 seconds, repeat 5 times.", tip: "💡 Imagine string pulling head up" },
+                    { name: "Rib Expansion", instruction: "Hands on ribs, breathe deeply to expand ribs outward. Hold 5 seconds, repeat 6 times.", tip: "💡 Feel ribs moving apart" }
+                ]
+            },
+            {
+                area: "Quad & IT Band",
+                icon: "🦴",
+                description: "Release front thigh tension",
+                exercises: [
+                    { name: "Standing Quad Stretch", instruction: "Hold ankle behind you, gently pull heel toward glutes. Hold 20 seconds each leg.", tip: "💡 Keep knees together" },
+                    { name: "IT Band Stretch", instruction: "Cross right leg behind left, lean left. Hold 15 seconds each side.", tip: "💡 Feel stretch on outer thigh" },
+                    { name: "Leg Swings", instruction: "Hold wall, swing leg forward and back 10 times, then side to side 10 times. Switch legs.", tip: "💡 Control the movement" }
+                ]
+            },
+            {
+                area: "Energy Boost",
+                icon: "⚡",
+                description: "Quick energizing movements",
+                exercises: [
+                    { name: "Arm Pumps", instruction: "Pump arms overhead alternately like running, 20 times total. Add gentle bouncing.", tip: "💡 Keep it light and fun" },
+                    { name: "Gentle Jumping Jacks", instruction: "Step side to side while raising arms overhead. 15 total movements.", tip: "💡 Land softly" },
+                    { name: "Shake It Out", instruction: "Shake hands, then arms, then whole body for 20 seconds. Let loose!", tip: "💡 Release all tension" }
+                ]
+            },
+            {
+                area: "Hand & Finger Mobility",
+                icon: "👐",
+                description: "Detailed hand and finger care",
+                exercises: [
+                    { name: "Finger Waves", instruction: "Starting with pinky, lift each finger one at a time in a wave motion. Repeat 5 times each hand.", tip: "💡 Keep other fingers down" },
+                    { name: "Thumb Circles", instruction: "Make circles with your thumbs, 10 times clockwise, 10 times counterclockwise.", tip: "💡 Use full range of motion" },
+                    { name: "Grip Squeezes", instruction: "Make a tight fist, hold for 5 seconds, then spread fingers wide. Repeat 8 times.", tip: "💡 Feel the contrast" }
+                ]
+            },
+            {
+                area: "Jaw & Neck Tension",
+                icon: "😮",
+                description: "Release jaw and neck stress",
+                exercises: [
+                    { name: "Jaw Massage", instruction: "Use fingertips to massage jaw muscles in small circles for 30 seconds each side.", tip: "💡 Apply gentle pressure" },
+                    { name: "Mouth Opening", instruction: "Open mouth wide, hold for 5 seconds, close gently. Repeat 8 times.", tip: "💡 Don't force the stretch" },
+                    { name: "Neck Resistance", instruction: "Place hand on forehead, gently push head forward while resisting. Hold 5 seconds, repeat 5 times.", tip: "💡 Use light pressure" }
+                ]
+            },
+            {
+                area: "Balance & Coordination",
+                icon: "⚖️",
+                description: "Improve stability and control",
+                exercises: [
+                    { name: "Heel-to-Toe Stand", instruction: "Stand with one foot directly in front of the other, hold for 20 seconds. Switch feet.", tip: "💡 Use arms for balance" },
+                    { name: "Single Leg Reach", instruction: "Stand on one leg, reach forward with opposite arm. Hold 10 seconds each side.", tip: "💡 Keep standing leg slightly bent" },
+                    { name: "Clock Reaches", instruction: "Stand on one leg, reach with free leg to 12, 3, 6, and 9 o'clock positions. Switch legs.", tip: "💡 Imagine standing on clock center" }
+                ]
+            },
+            {
+                area: "Shoulder Blade Focus",
+                icon: "🔺",
+                description: "Target shoulder blade mobility",
+                exercises: [
+                    { name: "Scapular Wall Slides", instruction: "Stand against wall, slide arms up and down while keeping contact with wall. Repeat 10 times.", tip: "💡 Keep lower back against wall" },
+                    { name: "Shoulder Blade Circles", instruction: "Roll shoulder blades in circles, 8 times forward, 8 times backward.", tip: "💡 Make large, slow circles" },
+                    { name: "Protraction/Retraction", instruction: "Push shoulder blades apart, then squeeze together. Hold 3 seconds each, repeat 8 times.", tip: "💡 Feel the movement between blades" }
+                ]
+            },
+            {
+                area: "Gentle Cardio Warm-up",
+                icon: "❤️",
+                description: "Light cardiovascular activation",
+                exercises: [
+                    { name: "Marching in Place", instruction: "March in place, lifting knees to comfortable height for 30 seconds.", tip: "💡 Swing arms naturally" },
+                    { name: "Arm Swings", instruction: "Swing arms across body and back out, 15 times. Then swing up and down 15 times.", tip: "💡 Keep movements controlled" },
+                    { name: "Step Touches", instruction: "Step to right, touch left foot beside it. Step left, touch right foot. Repeat 20 times.", tip: "💡 Add arm movements" }
+                ]
+            },
+            {
+                area: "Deep Hip Stretches",
+                icon: "🔄",
+                description: "Advanced hip mobility work",
+                exercises: [
+                    { name: "Hip Flexor Lunge", instruction: "Step into deep lunge, sink hips down and forward. Hold 20 seconds each side.", tip: "💡 Keep back leg straight" },
+                    { name: "Pigeon Prep", instruction: "Sit with right ankle on left knee, lean forward gently. Hold 20 seconds each side.", tip: "💡 Keep back straight" },
+                    { name: "Hip Circles Seated", instruction: "Sit tall, make circles with your hips, 8 times each direction.", tip: "💡 Keep feet planted" }
+                ]
+            },
+            {
+                area: "Spinal Wave",
+                icon: "🌊",
+                description: "Flowing spinal movement",
+                exercises: [
+                    { name: "Standing Spinal Wave", instruction: "Starting from head, slowly roll down vertebra by vertebra, then roll back up. Repeat 5 times.", tip: "💡 Move slowly and mindfully" },
+                    { name: "Side Body Wave", instruction: "Reach right arm overhead, create a wave motion down your right side. Repeat 5 times each side.", tip: "💡 Feel the stretch along your side" },
+                    { name: "Gentle Backbend", instruction: "Place hands on lower back, gently arch backward while breathing deeply. Hold 10 seconds.", tip: "💡 Don't force the movement" }
+                ]
+            },
+            {
+                area: "Foot & Ankle Care",
+                icon: "🦶",
+                description: "Comprehensive foot mobility",
+                exercises: [
+                    { name: "Toe Spreads", instruction: "Spread toes wide apart, hold for 5 seconds, relax. Repeat 8 times each foot.", tip: "💡 Try to move each toe independently" },
+                    { name: "Ankle Alphabet", instruction: "Lift one foot, 'write' the alphabet with your big toe. Switch feet.", tip: "💡 Make letters large and clear" },
+                    { name: "Calf Stretch Wall", instruction: "Place hands on wall, step back with one foot, press heel down. Hold 20 seconds each leg.", tip: "💡 Keep back leg straight" }
+                ]
+            },
+            {
+                area: "Mental Reset",
+                icon: "🧠",
+                description: "Mindful movement for clarity",
+                exercises: [
+                    { name: "Mindful Breathing", instruction: "Close eyes, breathe in for 4 counts, hold for 4, exhale for 6. Repeat 6 times.", tip: "💡 Focus only on your breath" },
+                    { name: "Body Scan Stretch", instruction: "Slowly stretch each body part while mentally checking in with it. Start from toes, work up.", tip: "💡 Notice areas of tension" },
+                    { name: "Gratitude Movements", instruction: "Do gentle movements while thinking of 3 things you're grateful for today.", tip: "💡 Connect movement with positive thoughts" }
+                ]
+            },
+            {
+                area: "Morning Energizer",
+                icon: "🌅",
+                description: "Perfect way to start your day",
+                exercises: [
+                    { name: "Sun Salutation Arms", instruction: "Sweep arms overhead on inhale, fold forward on exhale. Repeat 8 times with breath.", tip: "💡 Coordinate with breathing" },
+                    { name: "Wake-up Twists", instruction: "Hands on shoulders, twist left and right with energy. 10 times each direction.", tip: "💡 Add a little bounce" },
+                    { name: "Energy Shakes", instruction: "Shake out arms, legs, and whole body with increasing intensity for 30 seconds.", tip: "💡 Let go of sleepiness" }
+                ]
+            },
+            {
+                area: "Evening Wind-down",
+                icon: "🌙",
+                description: "Gentle movements to end your day",
+                exercises: [
+                    { name: "Gentle Neck Release", instruction: "Very slowly and gently move head in all directions. Hold each position for 10 seconds.", tip: "💡 Move extra slowly" },
+                    { name: "Shoulder Tension Release", instruction: "Lift shoulders to ears, hold for 5 seconds, let them drop completely. Repeat 5 times.", tip: "💡 Focus on the release" },
+                    { name: "Calming Breath", instruction: "Breathe in for 4, hold for 7, exhale for 8. Repeat 4 times to activate relaxation.", tip: "💡 This naturally calms your nervous system" }
+                ]
+            },
+            {
+                area: "Posture Correction",
+                icon: "📏",
+                description: "Counteract poor posture habits",
+                exercises: [
+                    { name: "Wall Posture Check", instruction: "Stand against wall with head, shoulders, and butt touching. Hold for 30 seconds.", tip: "💡 Memorize this feeling" },
+                    { name: "Chin Tucks", instruction: "Pull chin back to create double chin, hold 5 seconds. Repeat 8 times.", tip: "💡 Lengthens back of neck" },
+                    { name: "Posture Strengthener", instruction: "Squeeze shoulder blades while lifting chest. Hold 10 seconds, repeat 6 times.", tip: "💡 Imagine proud, confident posture" }
+                ]
+            },
+            {
+                area: "Stress Relief Flow",
+                icon: "😌",
+                description: "Melt away tension and stress",
+                exercises: [
+                    { name: "Progressive Relaxation", instruction: "Tense and release each muscle group: face, shoulders, arms, core, legs. Hold tension 5 seconds.", tip: "💡 Notice the contrast between tense and relaxed" },
+                    { name: "Stress-Relief Breathing", instruction: "Breathe in through nose for 4, hold for 4, exhale through mouth for 8. Repeat 5 times.", tip: "💡 Let stress leave with each exhale" },
+                    { name: "Gentle Sway", instruction: "Stand with feet hip-width apart, gently sway side to side like a tree in breeze for 30 seconds.", tip: "💡 Let movement be natural and flowing" }
+                ]
+            },
+            {
+                area: "Travel Recovery",
+                icon: "✈️",
+                description: "Perfect after sitting or traveling",
+                exercises: [
+                    { name: "Hip Flexor Relief", instruction: "Step one foot back into lunge, pulse gently 10 times. Switch sides.", tip: "💡 Counter prolonged sitting" },
+                    { name: "Spinal Decompression", instruction: "Hang from arms overhead, let spine lengthen. Hold 15 seconds, repeat 3 times.", tip: "💡 Imagine spine getting longer" },
+                    { name: "Circulation Boost", instruction: "March in place while pumping arms overhead. Continue for 45 seconds.", tip: "💡 Get blood flowing again" }
+                ]
+            },
+            {
+                area: "Focus & Concentration",
+                icon: "🎯",
+                description: "Movements to sharpen mental clarity",
+                exercises: [
+                    { name: "Cross-Body Reaches", instruction: "Reach right hand to left foot, then left hand to right foot. Repeat 10 times each side.", tip: "💡 Activates both brain hemispheres" },
+                    { name: "Balance Challenge", instruction: "Stand on one foot while moving the other in different patterns. 20 seconds each foot.", tip: "💡 Requires mental focus" },
+                    { name: "Coordination Claps", instruction: "Clap hands while marching, changing clap patterns every 10 steps.", tip: "💡 Challenges brain-body connection" }
+                ]
+            }
+        ];
+
+        // App state
+        let currentDay = 0;
+        let currentExercise = 0;
+        let timeRemaining = 120; // 2 minutes in seconds
+        let timerInterval = null;
+        let isRunning = false;
+        let isCompleted = false;
+
+        // DOM elements
+        const elements = {
+            appTitle: document.getElementById('app-title'),
+            dailyMessage: document.getElementById('daily-message'),
+            currentDate: document.getElementById('current-date'),
+            dayNumber: document.getElementById('day-number'),
+            focusCard: document.getElementById('focus-card'),
+            focusIcon: document.getElementById('focus-icon'),
+            focusArea: document.getElementById('focus-area'),
+            focusDescription: document.getElementById('focus-description'),
+            timerSection: document.getElementById('timer-section'),
+            timerDisplay: document.getElementById('timer-display'),
+            timerProgress: document.getElementById('timer-progress'),
+            exerciseSection: document.getElementById('exercise-section'),
+            exerciseName: document.getElementById('exercise-name'),
+            exerciseInstruction: document.getElementById('exercise-instruction'),
+            exerciseTip: document.getElementById('exercise-tip'),
+            startBtn: document.getElementById('start-btn'),
+            completeBtn: document.getElementById('complete-btn'),
+            nextBtn: document.getElementById('next-btn'),
+            completionMessage: document.getElementById('completion-message')
+        };
+
+        // Initialize app
+        function init() {
+            // Calculate current day (cycles through routines)
+            const startDate = new Date('2024-01-01');
+            const today = new Date();
+            const daysDiff = Math.floor((today - startDate) / (1000 * 60 * 60 * 24));
+            currentDay = daysDiff % routines.length;
+
+            // Update date display
+            elements.currentDate.textContent = today.toLocaleDateString('en-US', { 
+                weekday: 'long', 
+                month: 'short', 
+                day: 'numeric' 
+            });
+            elements.dayNumber.textContent = daysDiff + 1;
+
+            // Load today's routine
+            loadRoutine();
+            
+            // Setup event listeners
+            elements.startBtn.addEventListener('click', startRoutine);
+            elements.completeBtn.addEventListener('click', completeRoutine);
+            elements.nextBtn.addEventListener('click', nextDay);
+
+            // Apply initial config
+            applyConfig(defaultConfig);
+        }
+
+        function loadRoutine() {
+            const routine = routines[currentDay];
+            elements.focusIcon.textContent = routine.icon;
+            elements.focusArea.textContent = routine.area;
+            elements.focusDescription.textContent = routine.description;
+            
+            // Load first exercise
+            currentExercise = 0;
+            loadExercise();
+        }
+
+        function loadExercise() {
+            const routine = routines[currentDay];
+            const exercise = routine.exercises[currentExercise];
+            
+            elements.exerciseName.textContent = exercise.name;
+            elements.exerciseInstruction.textContent = exercise.instruction;
+            elements.exerciseTip.textContent = exercise.tip;
+        }
+
+        function startRoutine() {
+            if (isRunning) return;
+            
+            isRunning = true;
+            elements.startBtn.style.display = 'none';
+            elements.completeBtn.style.display = 'block';
+            elements.exerciseSection.style.display = 'block';
+            elements.exerciseSection.classList.add('fade-in');
+            
+            startTimer();
+        }
+
+        function startTimer() {
+            timerInterval = setInterval(() => {
+                timeRemaining--;
+                updateTimerDisplay();
+                
+                // Change exercise every 40 seconds
+                if (timeRemaining === 80 || timeRemaining === 40) {
+                    currentExercise++;
+                    if (currentExercise < routines[currentDay].exercises.length) {
+                        loadExercise();
+                        elements.exerciseSection.classList.remove('fade-in');
+                        setTimeout(() => elements.exerciseSection.classList.add('fade-in'), 50);
+                    }
+                }
+                
+                if (timeRemaining <= 0) {
+                    completeRoutine();
+                }
+            }, 1000);
+        }
+
+        function updateTimerDisplay() {
+            const minutes = Math.floor(timeRemaining / 60);
+            const seconds = timeRemaining % 60;
+            elements.timerDisplay.textContent = `${minutes}:${seconds.toString().padStart(2, '0')}`;
+            
+            // Update progress circle
+            const progress = (120 - timeRemaining) / 120;
+            const offset = 283 - (progress * 283);
+            elements.timerProgress.style.strokeDashoffset = offset;
+        }
+
+        function completeRoutine() {
+            if (timerInterval) {
+                clearInterval(timerInterval);
+                timerInterval = null;
+            }
+            
+            isRunning = false;
+            isCompleted = true;
+            
+            elements.completeBtn.style.display = 'none';
+            elements.nextBtn.style.display = 'block';
+            elements.completionMessage.style.display = 'block';
+            elements.completionMessage.classList.add('fade-in');
+            elements.focusCard.classList.add('pulse');
+            
+            // Reset timer display
+            timeRemaining = 120;
+            updateTimerDisplay();
+        }
+
+        function nextDay() {
+            currentDay = (currentDay + 1) % routines.length;
+            currentExercise = 0;
+            timeRemaining = 120;
+            isCompleted = false;
+            
+            // Reset UI
+            elements.startBtn.style.display = 'block';
+            elements.nextBtn.style.display = 'none';
+            elements.exerciseSection.style.display = 'none';
+            elements.completionMessage.style.display = 'none';
+            elements.focusCard.classList.remove('pulse');
+            
+            // Update day number
+            const currentDayNum = parseInt(elements.dayNumber.textContent);
+            elements.dayNumber.textContent = currentDayNum + 1;
+            
+            // Load new routine
+            loadRoutine();
+            updateTimerDisplay();
+        }
+
+        function applyConfig(config) {
+            // Apply colors
+            document.body.style.backgroundColor = config.background_color || defaultConfig.background_color;
+            document.body.style.color = config.text_color || defaultConfig.text_color;
+            
+            elements.focusCard.style.backgroundColor = config.surface_color || defaultConfig.surface_color;
+            elements.completionMessage.style.backgroundColor = config.surface_color || defaultConfig.surface_color;
+            
+            elements.startBtn.style.backgroundColor = config.primary_action_color || defaultConfig.primary_action_color;
+            elements.startBtn.style.color = '#ffffff';
+            
+            elements.completeBtn.style.backgroundColor = '#10b981';
+            elements.completeBtn.style.color = '#ffffff';
+            
+            elements.nextBtn.style.backgroundColor = config.secondary_action_color || defaultConfig.secondary_action_color;
+            elements.nextBtn.style.color = '#ffffff';
+            
+            elements.timerProgress.style.stroke = config.primary_action_color || defaultConfig.primary_action_color;
+            
+            // Apply font
+            const fontFamily = config.font_family || defaultConfig.font_family;
+            const fontSize = config.font_size || defaultConfig.font_size;
+            
+            document.body.style.fontFamily = `${fontFamily}, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif`;
+            document.body.style.fontSize = `${fontSize}px`;
+            
+            // Apply text content
+            elements.appTitle.textContent = config.app_title || defaultConfig.app_title;
+            elements.dailyMessage.textContent = config.daily_message || defaultConfig.daily_message;
+            elements.startBtn.textContent = config.start_button_text || defaultConfig.start_button_text;
+            elements.completeBtn.textContent = config.complete_button_text || defaultConfig.complete_button_text;
+        }
+
+        // Element SDK integration
+        async function onConfigChange(config) {
+            applyConfig(config);
+        }
+
+        function mapToCapabilities(config) {
+            return {
+                recolorables: [
+                    {
+                        get: () => config.background_color || defaultConfig.background_color,
+                        set: (value) => {
+                            config.background_color = value;
+                            window.elementSdk.setConfig({ background_color: value });
+                        }
+                    },
+                    {
+                        get: () => config.surface_color || defaultConfig.surface_color,
+                        set: (value) => {
+                            config.surface_color = value;
+                            window.elementSdk.setConfig({ surface_color: value });
+                        }
+                    },
+                    {
+                        get: () => config.text_color || defaultConfig.text_color,
+                        set: (value) => {
+                            config.text_color = value;
+                            window.elementSdk.setConfig({ text_color: value });
+                        }
+                    },
+                    {
+                        get: () => config.primary_action_color || defaultConfig.primary_action_color,
+                        set: (value) => {
+                            config.primary_action_color = value;
+                            window.elementSdk.setConfig({ primary_action_color: value });
+                        }
+                    },
+                    {
+                        get: () => config.secondary_action_color || defaultConfig.secondary_action_color,
+                        set: (value) => {
+                            config.secondary_action_color = value;
+                            window.elementSdk.setConfig({ secondary_action_color: value });
+                        }
+                    }
+                ],
+                borderables: [],
+                fontEditable: {
+                    get: () => config.font_family || defaultConfig.font_family,
+                    set: (value) => {
+                        config.font_family = value;
+                        window.elementSdk.setConfig({ font_family: value });
+                    }
+                },
+                fontSizeable: {
+                    get: () => config.font_size || defaultConfig.font_size,
+                    set: (value) => {
+                        config.font_size = value;
+                        window.elementSdk.setConfig({ font_size: value });
+                    }
+                }
+            };
+        }
+
+        function mapToEditPanelValues(config) {
+            return new Map([
+                ["app_title", config.app_title || defaultConfig.app_title],
+                ["daily_message", config.daily_message || defaultConfig.daily_message],
+                ["start_button_text", config.start_button_text || defaultConfig.start_button_text],
+                ["complete_button_text", config.complete_button_text || defaultConfig.complete_button_text]
+            ]);
+        }
+
+        // Initialize Element SDK
+        if (window.elementSdk) {
+            window.elementSdk.init({
+                defaultConfig,
+                onConfigChange,
+                mapToCapabilities,
+                mapToEditPanelValues
+            });
+        }
+
+        // Start the app
+        init();
+    </script>
+ <script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'995147a26279b7b6',t:'MTc2MTU1ODUyOC4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
